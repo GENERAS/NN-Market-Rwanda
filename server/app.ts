@@ -5,9 +5,9 @@ import path from 'node:path';
 import { ensureDbReady } from './db';
 import publicRouter from './routes/public';
 import adminRouter from './routes/admin';
-import { handleRobotsTxt, handleSitemapXml } from './seo';
+import { getBaseUrl, getHtmlTemplate, handleRobotsTxt, handleSitemapXml, injectSeoHtml } from './seo';
 
-export function createApp() {
+export function createApp(options?: { serveSeoHtml?: boolean }) {
   const app = express();
   app.set('trust proxy', true);
 
@@ -66,6 +66,24 @@ export function createApp() {
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'API endpoint not found' });
   });
+
+  // On Vercel serverless (or when serveSeoHtml is explicitly enabled), render full SEO meta + crawlable HTML
+  const shouldServeSeoHtml = Boolean(options?.serveSeoHtml || process.env.VERCEL);
+  if (shouldServeSeoHtml) {
+    app.get('*', (req: Request, res: Response, next: NextFunction) => {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/assets/') ||
+        req.path.startsWith('/src/assets/') ||
+        req.path.startsWith('/uploads/') ||
+        req.path === '/favicon.ico'
+      ) {
+        return next();
+      }
+      const enriched = injectSeoHtml(getHtmlTemplate(), req.originalUrl, getBaseUrl(req));
+      res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(enriched);
+    });
+  }
 
   // Error handler (including multer upload errors)
   app.use((err: Error & { status?: number; statusCode?: number; name?: string }, _req: Request, res: Response, _next: NextFunction) => {

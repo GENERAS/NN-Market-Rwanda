@@ -6,12 +6,38 @@ import { Faq, Product } from '../types';
 import { formatPriceRwf } from '../utils/validation';
 import { ProductCard, ProductImage } from '../components/ProductCard';
 import { ProductRequestForm } from '../components/ProductRequestForm';
-import { SeoHead } from '../components/SeoHead';
-import { fetchPublicProductDetail } from '../utils/publicCatalogClient';
+import { SeoHead, getClientSiteOrigin } from '../components/SeoHead';
+import { fetchPublicProductDetail, getFallbackProductDetail } from '../utils/publicCatalogClient';
+import { buildProductSchema } from '../../shared/seoHelpers';
 
 interface GalleryItem {
   image_url: string;
   alt_text: string;
+}
+
+function mergeProductGallery(
+  prod: Product | null,
+  images?: Array<{ image_url: string; alt_text?: string }>
+): GalleryItem[] {
+  if (!prod) return [];
+  const seen = new Set<string>();
+  const merged: GalleryItem[] = [];
+  for (const img of images || []) {
+    if (img.image_url && !seen.has(img.image_url)) {
+      seen.add(img.image_url);
+      merged.push({
+        image_url: img.image_url,
+        alt_text: img.alt_text || prod.name_en,
+      });
+    }
+  }
+  if (prod.main_image && !seen.has(prod.main_image)) {
+    merged.unshift({
+      image_url: prod.main_image,
+      alt_text: prod.name_en,
+    });
+  }
+  return merged;
 }
 
 export const ProductDetailPage: React.FC = () => {
@@ -20,55 +46,58 @@ export const ProductDetailPage: React.FC = () => {
   const { lang, t } = useApp();
   const requestSectionRef = useRef<HTMLElement | null>(null);
 
-  const [product, setProduct] = useState<Product | null>(null);
-  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const initialFallback = getFallbackProductDetail(slug || '');
+  const [product, setProduct] = useState<Product | null>(initialFallback?.product ?? null);
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(
+    mergeProductGallery(initialFallback?.product ?? null, initialFallback?.images)
+  );
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
-  const [faqs, setFaqs] = useState<Faq[]>([]);
-  const [related, setRelated] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [faqs, setFaqs] = useState<Faq[]>(initialFallback?.faqs ?? []);
+  const [related, setRelated] = useState<Product[]>(initialFallback?.relatedProducts ?? []);
+  const [loading, setLoading] = useState(!initialFallback);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    async function load() {
+    const syncFallback = getFallbackProductDetail(slug || '');
+
+    setNotFound(false);
+    setActiveImageIndex(0);
+    setLightboxOpen(false);
+    setZoomLevel(1);
+
+    if (syncFallback) {
+      setProduct(syncFallback.product);
+      setGalleryItems(mergeProductGallery(syncFallback.product, syncFallback.images));
+      setFaqs(syncFallback.faqs || []);
+      setRelated(syncFallback.relatedProducts || []);
+      setLoading(false);
+    } else {
+      setProduct(null);
+      setGalleryItems([]);
+      setFaqs([]);
+      setRelated([]);
       setLoading(true);
-      setNotFound(false);
-      setActiveImageIndex(0);
-      setLightboxOpen(false);
-      setZoomLevel(1);
+    }
+
+    async function load() {
       try {
         const data = await fetchPublicProductDetail(slug || '');
         if (!cancelled) {
           if (!data) {
+            setProduct(null);
             setNotFound(true);
           } else {
             setProduct(data.product);
-            const seen = new Set<string>();
-            const merged: GalleryItem[] = [];
-            for (const img of data.images || []) {
-              if (img.image_url && !seen.has(img.image_url)) {
-                seen.add(img.image_url);
-                merged.push({
-                  image_url: img.image_url,
-                  alt_text: img.alt_text || data.product.name_en,
-                });
-              }
-            }
-            if (data.product.main_image && !seen.has(data.product.main_image)) {
-              merged.unshift({
-                image_url: data.product.main_image,
-                alt_text: data.product.name_en,
-              });
-            }
-            setGalleryItems(merged);
+            setGalleryItems(mergeProductGallery(data.product, data.images));
             setFaqs(data.faqs || []);
             setRelated(data.relatedProducts || []);
           }
         }
       } catch {
-        if (!cancelled) setNotFound(true);
+        if (!cancelled && !syncFallback) setNotFound(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -117,44 +146,55 @@ export const ProductDetailPage: React.FC = () => {
 
   const structuredProductData = useMemo(() => {
     if (!product) return [];
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const origin = getClientSiteOrigin();
     const canonicalUrl = `${origin}/products/${product.slug}`;
-    const absoluteImages = galleryItems.map((item) =>
-      item.image_url.startsWith('http') ? item.image_url : `${origin}${item.image_url}`
-    );
-    const schema: Record<string, unknown> = {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
+    const imageUrls = galleryItems.map((item) => item.image_url);
+    const productSchema = buildProductSchema({
+      baseUrl: origin,
+      canonicalUrl,
       name: product.name_en,
       description: product.short_description_en,
       category: product.category_name_en || '',
-      url: canonicalUrl,
-    };
-    if (absoluteImages.length > 0) {
-      schema.image = absoluteImages.length === 1 ? absoluteImages[0] : absoluteImages;
+      brand: product.manufacturer_info || 'N-Nutrition & Market',
+      sku: product.slug,
+      priceRwf: product.price_rwf,
+      currency: product.currency,
+      availabilityStatus: product.availability_status,
+      images: imageUrls.length > 0 ? imageUrls : [product.main_image],
+    });
+
+    const breadcrumbItems = [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: origin },
+      { '@type': 'ListItem', position: 2, name: 'Products', item: `${origin}/products` },
+    ];
+    if (product.category_slug && product.category_name_en) {
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: 3,
+        name: product.category_name_en,
+        item: `${origin}/categories/${product.category_slug}`,
+      });
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: 4,
+        name: product.name_en,
+        item: canonicalUrl,
+      });
+    } else {
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: 3,
+        name: product.name_en,
+        item: canonicalUrl,
+      });
     }
-    if (product.price_rwf !== null && product.price_rwf !== undefined) {
-      schema.offers = {
-        '@type': 'Offer',
-        price: String(product.price_rwf),
-        priceCurrency: product.currency || 'RWF',
-        availability:
-          product.availability_status === 'available'
-            ? 'https://schema.org/InStock'
-            : 'https://schema.org/PreOrder',
-        url: canonicalUrl,
-      };
-    }
+
     return [
-      schema,
+      productSchema,
       {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: origin },
-          { '@type': 'ListItem', position: 2, name: 'Products', item: `${origin}/products` },
-          { '@type': 'ListItem', position: 3, name: product.name_en, item: canonicalUrl },
-        ],
+        itemListElement: breadcrumbItems,
       },
     ];
   }, [product, galleryItems]);
@@ -222,6 +262,9 @@ export const ProductDetailPage: React.FC = () => {
       <SeoHead
         title={product.seo_title || `${name} | NN Market Rwanda`}
         description={product.seo_description || shortDesc}
+        ogType="product"
+        ogImage={activeImage}
+        ogImageAlt={`${name} — ${t.brand}`}
         structuredData={structuredProductData}
       />
 

@@ -67,7 +67,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
       >
         <ProductImage
           src={product.main_image}
-          alt={name}
+          alt={`${name} — ${categoryName || t.brand}`}
           className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
         />
       </Link>

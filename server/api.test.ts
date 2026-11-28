@@ -398,3 +398,95 @@ test('API end-to-end security, contact gating, product visibility, and admin wor
     }
   }
 });
+
+test('Technical SEO: robots.txt, sitemap.xml, canonical URLs, social meta, JSON-LD, and crawlable HTML', async (t) => {
+  const seoApp = createApp({ serveSeoHtml: true });
+  let seoServer: http.Server;
+  let seoBaseUrl = '';
+
+  await new Promise<void>((resolve) => {
+    seoServer = seoApp.listen(0, '127.0.0.1', () => {
+      const addr = seoServer.address() as { port: number };
+      seoBaseUrl = `http://127.0.0.1:${addr.port}`;
+      resolve();
+    });
+  });
+
+  t.after(async () => {
+    await new Promise<void>((resolve) => seoServer.close(() => resolve()));
+  });
+
+  // 1. robots.txt allows storefronts and disallows admin/API routes with dynamic Sitemap URL
+  const robotsRes = await fetch(`${seoBaseUrl}/robots.txt`, {
+    headers: { 'x-forwarded-host': 'shop.nnmarket.rw', 'x-forwarded-proto': 'https' },
+  });
+  assert.equal(robotsRes.status, 200);
+  const robotsText = await robotsRes.text();
+  assert.ok(robotsText.includes('Allow: /products'));
+  assert.ok(robotsText.includes('Disallow: /admin'));
+  assert.ok(robotsText.includes('Disallow: /api/'));
+  assert.ok(robotsText.includes('Sitemap: https://shop.nnmarket.rw/sitemap.xml'));
+
+  // 2. sitemap.xml uses active host/domain and lists core routes, categories, and published products
+  const sitemapRes = await fetch(`${seoBaseUrl}/sitemap.xml`, {
+    headers: { 'x-forwarded-host': 'shop.nnmarket.rw', 'x-forwarded-proto': 'https' },
+  });
+  assert.equal(sitemapRes.status, 200);
+  const sitemapXml = await sitemapRes.text();
+  assert.ok(sitemapXml.includes('<loc>https://shop.nnmarket.rw/</loc>'));
+  assert.ok(sitemapXml.includes('<loc>https://shop.nnmarket.rw/products</loc>'));
+  assert.ok(sitemapXml.includes('<loc>https://shop.nnmarket.rw/categories/womens-personal-care</loc>'));
+  assert.ok(sitemapXml.includes('<loc>https://shop.nnmarket.rw/products/nutri-vitamin-c-zinc</loc>'));
+  assert.equal(sitemapXml.includes('/products/internal-catalog-draft'), false);
+
+  // 3. Homepage SSR HTML includes canonical, og:image, twitter:image, WebSite+Organization+Store JSON-LD, and crawlable H1 + product prices
+  const homeRes = await fetch(`${seoBaseUrl}/`, {
+    headers: { 'x-forwarded-host': 'shop.nnmarket.rw', 'x-forwarded-proto': 'https' },
+  });
+  assert.equal(homeRes.status, 200);
+  const homeHtml = await homeRes.text();
+  assert.ok(homeHtml.includes('<link rel="canonical" href="https://shop.nnmarket.rw" />'));
+  assert.ok(homeHtml.includes('property="og:image" content="https://shop.nnmarket.rw/'));
+  assert.ok(homeHtml.includes('name="twitter:image" content="https://shop.nnmarket.rw/'));
+  assert.ok(homeHtml.includes('"@type":"WebSite"'));
+  assert.ok(homeHtml.includes('"@type":"SearchAction"'));
+  assert.ok(homeHtml.includes('"@type":"Organization"'));
+  assert.ok(homeHtml.includes('"@type":["Store","LocalBusiness"]'));
+  assert.ok(homeHtml.includes('<header>') && homeHtml.includes('<main>') && homeHtml.includes('<h1>'));
+  assert.ok(homeHtml.includes('20,000 RWF'));
+
+  // 4. Category page SSR HTML includes CollectionPage + ItemList + BreadcrumbList and category heading
+  const catRes = await fetch(`${seoBaseUrl}/categories/womens-personal-care`, {
+    headers: { 'x-forwarded-host': 'shop.nnmarket.rw', 'x-forwarded-proto': 'https' },
+  });
+  assert.equal(catRes.status, 200);
+  const catHtml = await catRes.text();
+  assert.ok(catHtml.includes('<link rel="canonical" href="https://shop.nnmarket.rw/categories/womens-personal-care" />'));
+  assert.ok(catHtml.includes('"@type":"CollectionPage"'));
+  assert.ok(catHtml.includes('"@type":"ItemList"'));
+  assert.ok(catHtml.includes('<h1>'));
+
+  // 5. Product page SSR HTML includes Product schema (price, RWF, InStock, image), og:type="product", and crawlable details
+  const prodRes = await fetch(`${seoBaseUrl}/products/nutri-vitamin-c-zinc`, {
+    headers: { 'x-forwarded-host': 'shop.nnmarket.rw', 'x-forwarded-proto': 'https' },
+  });
+  assert.equal(prodRes.status, 200);
+  const prodHtml = await prodRes.text();
+  assert.ok(prodHtml.includes('<link rel="canonical" href="https://shop.nnmarket.rw/products/nutri-vitamin-c-zinc" />'));
+  assert.ok(prodHtml.includes('property="og:type" content="product"'));
+  assert.ok(prodHtml.includes('"@type":"Product"'));
+  assert.ok(prodHtml.includes('"priceCurrency":"RWF"'));
+  assert.ok(prodHtml.includes('"price":"20000"'));
+  assert.ok(prodHtml.includes('https://schema.org/InStock'));
+  assert.ok(prodHtml.includes('<h1>Vitamin C + Zinc (Effervescent 1000mg + 10mg)</h1>'));
+  assert.ok(prodHtml.includes('20,000 RWF'));
+
+  // 6. Admin routes receive noindex, nofollow
+  const adminRes = await fetch(`${seoBaseUrl}/admin`, {
+    headers: { 'x-forwarded-host': 'shop.nnmarket.rw', 'x-forwarded-proto': 'https' },
+  });
+  assert.equal(adminRes.status, 200);
+  const adminHtml = await adminRes.text();
+  assert.ok(adminHtml.includes('<meta name="robots" content="noindex, nofollow" />'));
+});
+

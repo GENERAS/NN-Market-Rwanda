@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Product } from '../types';
 import { ProductCard } from '../components/ProductCard';
-import { SeoHead } from '../components/SeoHead';
-import { fetchPublicProducts } from '../utils/publicCatalogClient';
+import { SeoHead, getClientSiteOrigin } from '../components/SeoHead';
+import { fetchPublicProducts, queryFallbackProducts } from '../utils/publicCatalogClient';
 
 export const ProductsPage: React.FC = () => {
   const { categorySlug } = useParams<{ categorySlug?: string }>();
@@ -14,18 +14,26 @@ export const ProductsPage: React.FC = () => {
   const { lang, t, bootstrap } = useApp();
 
   const initialQuery = searchParams.get('q') || '';
+  const activeCategory = categorySlug || 'all';
+  const initialSnapshot = queryFallbackProducts({
+    q: initialQuery,
+    category: activeCategory,
+    sort: 'featured',
+    page: 1,
+    limit: 24,
+  });
+
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
   const [sort, setSort] = useState('featured');
   const [page, setPage] = useState(1);
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<Product[]>(initialSnapshot.items);
+  const [total, setTotal] = useState(initialSnapshot.total);
+  const [totalPages, setTotalPages] = useState(initialSnapshot.totalPages);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const activeCategory = categorySlug || 'all';
   const categories = bootstrap?.categories || [];
   const currentCatObj = categories.find((c) => c.slug === activeCategory);
 
@@ -48,8 +56,18 @@ export const ProductsPage: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    const instantFallback = queryFallbackProducts({
+      q: debouncedQuery,
+      category: activeCategory,
+      sort,
+      page,
+      limit: 24,
+    });
+    setProducts(instantFallback.items);
+    setTotal(instantFallback.total);
+    setTotalPages(instantFallback.totalPages);
+
     async function loadProducts() {
-      setLoading(true);
       setError(null);
       try {
         const data = await fetchPublicProducts({
@@ -90,11 +108,49 @@ export const ProductsPage: React.FC = () => {
       : currentCatObj.description_en
     : t.catalog.subtitle;
 
+  const storefrontStructuredData = useMemo(() => {
+    const origin = getClientSiteOrigin();
+    const pageUrl = currentCatObj ? `${origin}/categories/${currentCatObj.slug}` : `${origin}/products`;
+    const breadcrumb = [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: origin },
+      { '@type': 'ListItem', position: 2, name: 'Products', item: `${origin}/products` },
+    ];
+    if (currentCatObj) {
+      breadcrumb.push({ '@type': 'ListItem', position: 3, name: pageHeading, item: pageUrl });
+    }
+    return [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: `${pageHeading} | NN Market Rwanda`,
+        description: pageSubtitle,
+        url: pageUrl,
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: products.map((p, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            url: `${origin}/products/${p.slug}`,
+            name: p.name_en,
+          })),
+        },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumb,
+      },
+    ];
+  }, [currentCatObj, pageHeading, pageSubtitle, products]);
+
   return (
     <>
       <SeoHead
         title={`${pageHeading} | NN Market Rwanda`}
         description={pageSubtitle}
+        ogImage={products[0]?.main_image}
+        ogImageAlt={`${pageHeading} — NN Market Rwanda`}
+        structuredData={storefrontStructuredData}
       />
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
@@ -238,11 +294,16 @@ export const ProductsPage: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            <section aria-labelledby="catalog-results-heading">
+              <h2 id="catalog-results-heading" className="sr-only">
+                {pageHeading} ({total})
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            </section>
 
             {totalPages > 1 && (
               <div className="mt-10 flex items-center justify-center gap-2">

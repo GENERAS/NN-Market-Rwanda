@@ -49,7 +49,13 @@ export const HomePage: React.FC = () => {
 
   return (
     <>
-      <SeoHead title={seoTitle} description={seoDesc} structuredData={homeFaqSchema} />
+      <SeoHead
+        title={seoTitle}
+        description={seoDesc}
+        ogImage={featuredProducts[0]?.main_image}
+        ogImageAlt="NN Market Rwanda — N-Nutrition Products Storefront"
+        structuredData={homeFaqSchema}
+      />
 
       {/* A. Hero Section */}
       <section className="bg-white border-b border-[#E5DEC9]">
@@ -124,7 +130,7 @@ export const HomePage: React.FC = () => {
                       <div className="aspect-square bg-white p-1.5 border-b border-[#E5DEC9]/60">
                         <img
                           src={shelfItem.image}
-                          alt={shelfItem.title}
+                          alt={`${shelfItem.title} — N-Nutrition product at NN Market Rwanda`}
                           loading="eager"
                           decoding="async"
                           referrerPolicy="no-referrer"

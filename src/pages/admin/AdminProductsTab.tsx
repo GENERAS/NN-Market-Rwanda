@@ -489,7 +489,7 @@ export const AdminProductsTab: React.FC<{ onDataChanged: () => void }> = ({ onDa
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded bg-white p-0.5 border border-[#E5DEC9] overflow-hidden shrink-0 flex items-center justify-center">
                               {p.main_image ? (
-                                <img src={p.main_image} alt="" className="w-full h-full object-contain" />
+                                <img src={p.main_image} alt={p.name_en} className="w-full h-full object-contain" />
                               ) : (
                                 <ImagePlus className="w-4 h-4 text-[#5C6760]" aria-hidden="true" />
                               )}

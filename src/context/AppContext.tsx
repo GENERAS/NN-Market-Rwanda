@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Language, PublicBootstrap } from '../types';
 import { getTranslations } from '../i18n/translations';
-import { fetchPublicBootstrap } from '../utils/publicCatalogClient';
+import { buildFallbackBootstrap, fetchPublicBootstrap } from '../utils/publicCatalogClient';
 
 interface AdminUser {
   id: string;
@@ -36,8 +36,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   });
 
-  const [bootstrap, setBootstrap] = useState<PublicBootstrap | null>(null);
-  const [loadingBootstrap, setLoadingBootstrap] = useState(true);
+  const [bootstrap, setBootstrap] = useState<PublicBootstrap | null>(() => buildFallbackBootstrap());
+  const [loadingBootstrap, setLoadingBootstrap] = useState(false);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
 
   // Admin auth token held strictly in React memory (never persisted to localStorage/sessionStorage)
@@ -54,7 +54,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const refreshBootstrap = useCallback(async () => {
-    setLoadingBootstrap(true);
     setBootstrapError(null);
     try {
       const data = await fetchPublicBootstrap();

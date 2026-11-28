@@ -117,7 +117,7 @@ export const JoinHubPage: React.FC<{ section?: 'overview' | 'requirements' | 'ho
           </div>
 
           {/* Sub-navigation tabs */}
-          <div className="flex flex-wrap gap-2" role="navigation" aria-label="Joining sections">
+          <nav className="flex flex-wrap gap-2" aria-label="Joining sections">
             <Link
               to="/join"
               className={`px-4 py-2.5 min-h-[44px] inline-flex items-center rounded-md text-sm font-semibold whitespace-nowrap ${
@@ -148,7 +148,7 @@ export const JoinHubPage: React.FC<{ section?: 'overview' | 'requirements' | 'ho
             >
               {t.join.navHowItWorks}
             </Link>
-          </div>
+          </nav>
         </div>
       </div>
 

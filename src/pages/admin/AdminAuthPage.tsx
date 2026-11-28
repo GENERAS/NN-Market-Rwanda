@@ -121,7 +121,7 @@ export const AdminAuthPage: React.FC = () => {
   return (
     <>
       <SeoHead title="Admin Sign In | NN Market Rwanda" description="Protected administration portal." noIndex />
-      <div className="min-h-screen bg-[#F9F5EC] flex flex-col justify-center px-4 py-10">
+      <main className="min-h-screen bg-[#F9F5EC] flex flex-col justify-center px-4 py-10">
         <div className="max-w-md w-full mx-auto bg-white border border-[#E5DEC9] rounded-xl p-6 sm:p-8">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-md bg-[#EEF5F0] text-[#1F5138] flex items-center justify-center">
@@ -249,7 +249,7 @@ export const AdminAuthPage: React.FC = () => {
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     </>
   );
 };
