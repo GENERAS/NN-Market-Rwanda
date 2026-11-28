@@ -61,15 +61,20 @@ test('API end-to-end security, contact gating, product visibility, and admin wor
   assert.equal(settings.n_nutrition_referral_url, undefined);
   assert.equal(boot.text.includes('794144738'), false);
 
-  // 2. Unpublished products remain hidden from public catalog & detail endpoints, while all 18 published products load
+  // 2. Unpublished products remain hidden from public catalog & detail endpoints, while all 15 real published products load
   const catalog = await requestJson('/api/public/products?limit=24');
   assert.equal(catalog.status, 200);
   const items = catalog.json.items as Array<{ slug: string }>;
-  assert.equal(catalog.json.total, 18);
-  assert.equal(items.length, 18);
+  assert.equal(catalog.json.total, 15);
+  assert.equal(items.length, 15);
   assert.equal(items.some((p) => p.slug === 'internal-catalog-draft'), false);
   const hiddenDetail = await requestJson('/api/public/products/internal-catalog-draft');
   assert.equal(hiddenDetail.status, 404);
+
+  // Seeded multi-image detail returns 3 high-resolution photos for Vitamin C + Zinc
+  const vitCDetail = await requestJson('/api/public/products/nutri-vitamin-c-zinc');
+  assert.equal(vitCDetail.status, 200);
+  assert.equal((vitCDetail.json.images as unknown[]).length, 3);
 
   // 3. Unauthorized admin request is blocked
   const unauthAdmin = await requestJson('/api/admin/overview');
@@ -81,9 +86,9 @@ test('API end-to-end security, contact gating, product visibility, and admin wor
     body: JSON.stringify({
       name: 'Claude Habimana',
       phone: '078 111 2233',
-      productId: 'prod-liver-support',
+      productId: 'prod-vitamin-c-zinc',
       consentProcessing: true,
-      sourcePage: '/products/liver-support',
+      sourcePage: '/products/nutri-vitamin-c-zinc',
     }),
   });
   assert.equal(seededReq.status, 201);
@@ -199,9 +204,9 @@ test('API end-to-end security, contact gating, product visibility, and admin wor
       name: 'Marie Claire',
       phone: '078 965 4321',
       email: 'Marie.Claire@Example.RW',
-      productId: 'prod-liver-support',
+      productId: 'prod-vitamin-c-zinc',
       consentProcessing: true,
-      sourcePage: '/products/liver-support',
+      sourcePage: '/products/nutri-vitamin-c-zinc',
     }),
   });
   assert.equal(goodReq.status, 201);
@@ -244,7 +249,7 @@ test('API end-to-end security, contact gating, product visibility, and admin wor
   const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
   const sitemapXml = await sitemapRes.text();
   assert.equal(sitemapRes.status, 200);
-  assert.ok(sitemapXml.includes('/products/liver-support'));
+  assert.ok(sitemapXml.includes('/products/nutri-vitamin-c-zinc'));
   assert.equal(sitemapXml.includes('/products/internal-catalog-draft'), false);
 
   // 10. Anonymous analytics view tracking + referral click + status completion -> real funnel metrics
@@ -254,7 +259,11 @@ test('API end-to-end security, contact gating, product visibility, and admin wor
   });
   await requestJson('/api/public/analytics/view', {
     method: 'POST',
-    body: JSON.stringify({ eventType: 'product_view', path: '/products/liver-support', productSlug: 'liver-support' }),
+    body: JSON.stringify({
+      eventType: 'product_view',
+      path: '/products/nutri-vitamin-c-zinc',
+      productSlug: 'nutri-vitamin-c-zinc',
+    }),
   });
 
   // Repeat request from same customer phone triggers repeat customer detection

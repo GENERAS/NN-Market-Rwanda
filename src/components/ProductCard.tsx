@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Leaf } from 'lucide-react';
 import { Product } from '../types';
@@ -10,8 +10,12 @@ export const ProductImage: React.FC<{
   alt: string;
   className?: string;
   loading?: 'lazy' | 'eager';
-}> = ({ src, alt, className = 'w-full h-full object-cover', loading = 'lazy' }) => {
+}> = ({ src, alt, className = 'w-full h-full object-contain', loading = 'lazy' }) => {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     return (
@@ -31,6 +35,7 @@ export const ProductImage: React.FC<{
       src={src}
       alt={alt}
       loading={loading}
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
@@ -56,11 +61,14 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
 
   return (
     <article className="group flex flex-col bg-white border border-[#E5DEC9] rounded-lg overflow-hidden transition-transform duration-200 hover:-translate-y-0.5">
-      <Link to={`/products/${product.slug}`} className="block aspect-[4/3] bg-[#F9F5EC] overflow-hidden">
+      <Link
+        to={`/products/${product.slug}`}
+        className="block aspect-square bg-white p-2 border-b border-[#E5DEC9]/60 overflow-hidden"
+      >
         <ProductImage
           src={product.main_image}
           alt={name}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+          className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
         />
       </Link>
 

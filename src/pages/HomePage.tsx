@@ -88,13 +88,56 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="h-full min-h-[260px] sm:min-h-[340px] rounded-lg overflow-hidden bg-[#F9F5EC] border border-[#E5DEC9]">
-                <img
-                  src="/src/assets/images/hero_wellness_showcase_1795377557844.jpg"
-                  alt="Natural N-Nutrition green tins and amber botanical supplement bottles on travertine stone"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+              <div className="h-full rounded-lg bg-[#F9F5EC] border border-[#E5DEC9] p-3 sm:p-4 flex flex-col justify-between gap-3">
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    {
+                      slug: 'nutri-vitamin-c-zinc',
+                      title: 'Vitamin C + Zinc',
+                      price: '20,000 RWF',
+                      image: '/assets/aistudio/WhatsApp_Image_2026-11-26_at_20.23.38_a6626e09.jpeg',
+                    },
+                    {
+                      slug: 'golden-defense-tea',
+                      title: 'Golden Defense Tea',
+                      price: '18,000 RWF',
+                      image: '/assets/aistudio/WhatsApp_Image_2026-11-26_at_20.23.19_384afead.jpeg',
+                    },
+                    {
+                      slug: 'nutri-liquid-chlorophyll',
+                      title: 'Liquid Chlorophyll',
+                      price: '25,000 RWF',
+                      image: '/assets/aistudio/WhatsApp_Image_2026-11-26_at_20.23.32_2d404c0d.jpeg',
+                    },
+                    {
+                      slug: 'fibroid-tablet-candy',
+                      title: 'Fibroid Tablet Candy',
+                      price: '32,000 RWF',
+                      image: '/assets/aistudio/WhatsApp_Image_2026-11-26_at_20.20.27_7c0afa54.jpeg',
+                    },
+                  ].map((shelfItem) => (
+                    <Link
+                      key={shelfItem.slug}
+                      to={`/products/${shelfItem.slug}`}
+                      className="group rounded-md bg-white border border-[#E5DEC9] hover:border-[#1F5138] overflow-hidden flex flex-col transition-colors"
+                    >
+                      <div className="aspect-square bg-white p-1.5 border-b border-[#E5DEC9]/60">
+                        <img
+                          src={shelfItem.image}
+                          alt={shelfItem.title}
+                          loading="eager"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-200"
+                        />
+                      </div>
+                      <div className="px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-[#1E2420] truncate">{shelfItem.title}</span>
+                        <span className="font-bold text-[#1F5138] shrink-0 tabular-nums">{shelfItem.price}</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

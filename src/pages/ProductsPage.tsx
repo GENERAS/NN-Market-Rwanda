@@ -57,7 +57,7 @@ export const ProductsPage: React.FC = () => {
           category: activeCategory,
           sort,
           page,
-          limit: 12,
+          limit: 24,
         });
         if (!cancelled) {
           setProducts(data.items || []);

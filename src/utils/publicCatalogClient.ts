@@ -3,6 +3,7 @@ import {
   SEED_CONTENT_BLOCKS,
   SEED_FAQS,
   SEED_PRODUCTS,
+  SEED_PRODUCT_IMAGES,
   SEED_PUBLIC_SETTINGS,
 } from '../../shared/catalogSeed';
 import type { Category, ContentBlock, Faq, Product, PublicBootstrap } from '../types';
@@ -140,9 +141,13 @@ export function getFallbackProductDetail(slug: string): PublicProductDetailRespo
 
   const faqs = SEED_FAQS.filter((f) => f.is_published === 1 && f.scope === 'general').slice(0, 6);
 
+  const images = SEED_PRODUCT_IMAGES.filter((img) => img.product_id === product.id).sort(
+    (a, b) => a.sort_order - b.sort_order
+  );
+
   return {
     product,
-    images: [],
+    images,
     faqs,
     relatedProducts,
   };

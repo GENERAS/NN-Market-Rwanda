@@ -421,9 +421,9 @@ export const AdminProductsTab: React.FC<{ onDataChanged: () => void }> = ({ onDa
                 return (
                   <div key={p.id} className="p-3.5 rounded-lg border border-[#E5DEC9] bg-[#F9F5EC]/60 space-y-3">
                     <div className="flex items-start gap-3">
-                      <div className="w-16 h-16 rounded-md bg-[#EEF5F0] border border-[#E5DEC9] overflow-hidden shrink-0 flex items-center justify-center">
+                      <div className="w-16 h-16 rounded-md bg-white p-0.5 border border-[#E5DEC9] overflow-hidden shrink-0 flex items-center justify-center">
                         {p.main_image ? (
-                          <img src={p.main_image} alt={p.name_en} className="w-full h-full object-cover" />
+                          <img src={p.main_image} alt={p.name_en} className="w-full h-full object-contain" />
                         ) : (
                           <ImagePlus className="w-5 h-5 text-[#5C6760]" aria-hidden="true" />
                         )}
@@ -487,9 +487,9 @@ export const AdminProductsTab: React.FC<{ onDataChanged: () => void }> = ({ onDa
                       <tr key={p.id} className="hover:bg-[#F9F5EC]/60">
                         <td className="py-3 pr-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded bg-[#EEF5F0] border border-[#E5DEC9] overflow-hidden shrink-0 flex items-center justify-center">
+                            <div className="w-10 h-10 rounded bg-white p-0.5 border border-[#E5DEC9] overflow-hidden shrink-0 flex items-center justify-center">
                               {p.main_image ? (
-                                <img src={p.main_image} alt="" className="w-full h-full object-cover" />
+                                <img src={p.main_image} alt="" className="w-full h-full object-contain" />
                               ) : (
                                 <ImagePlus className="w-4 h-4 text-[#5C6760]" aria-hidden="true" />
                               )}
@@ -813,8 +813,8 @@ export const AdminProductsTab: React.FC<{ onDataChanged: () => void }> = ({ onDa
                                 isMain ? 'border-[#1F5138] ring-1 ring-[#1F5138]' : 'border-[#E5DEC9]'
                               }`}
                             >
-                              <div className="aspect-[4/3] rounded overflow-hidden bg-[#EEF5F0]">
-                                <img src={url} alt={`Product photo ${idx + 1}`} className="w-full h-full object-cover" />
+                              <div className="aspect-square rounded overflow-hidden bg-white p-0.5">
+                                <img src={url} alt={`Product photo ${idx + 1}`} className="w-full h-full object-contain" />
                               </div>
                               <div className="mt-1 flex items-center justify-between gap-1">
                                 <button

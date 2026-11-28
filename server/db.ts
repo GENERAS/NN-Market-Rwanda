@@ -9,6 +9,7 @@ import {
   SEED_CONTENT_BLOCKS,
   SEED_FAQS,
   SEED_PRODUCTS,
+  SEED_PRODUCT_IMAGES,
   SEED_PUBLIC_SETTINGS,
 } from '../shared/catalogSeed';
 import { hashPassword } from './security';
@@ -461,16 +462,25 @@ function seedInitialData(db: DbLike): void {
   const seedVersionRow = db
     .prepare("SELECT value FROM website_settings WHERE key = 'catalog_seed_version'")
     .get() as { value?: string } | undefined;
-  const needsCatalogSeed = seedVersionRow?.value !== 'v3_visible_prices';
+  const needsCatalogSeed = seedVersionRow?.value !== 'v4_real_product_images';
 
   const catCount = db.prepare('SELECT COUNT(*) as cnt FROM product_categories').get() as { cnt: number };
   if (catCount.cnt === 0 || needsCatalogSeed) {
-    const insertCat = db.prepare(`
-      INSERT OR IGNORE INTO product_categories (id, name_en, name_rw, slug, description_en, description_rw, sort_order, is_active, created_at, updated_at)
+    const upsertCat = db.prepare(`
+      INSERT INTO product_categories (id, name_en, name_rw, slug, description_en, description_rw, sort_order, is_active, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        name_en = excluded.name_en,
+        name_rw = excluded.name_rw,
+        slug = excluded.slug,
+        description_en = excluded.description_en,
+        description_rw = excluded.description_rw,
+        sort_order = excluded.sort_order,
+        is_active = excluded.is_active,
+        updated_at = excluded.updated_at
     `);
     for (const c of SEED_CATEGORIES) {
-      insertCat.run(
+      upsertCat.run(
         c.id,
         c.name_en,
         c.name_rw,
@@ -485,11 +495,29 @@ function seedInitialData(db: DbLike): void {
     }
   }
 
-  // 3. Seed products (18 authentic N-Nutrition products + 1 unpublished draft item)
+  // 3. Seed real N-Nutrition products + remove legacy placeholder-only items + seed multi-image galleries
   const prodCount = db.prepare('SELECT COUNT(*) as cnt FROM products').get() as { cnt: number };
   if (prodCount.cnt === 0 || needsCatalogSeed) {
-    const insertProd = db.prepare(`
-      INSERT OR IGNORE INTO products (
+    const legacyPlaceholderIds = [
+      'prod-liver-support',
+      'prod-daily-wellness-blend',
+      'prod-super-probiotic-6',
+      'prod-arthoforce-plus',
+      'prod-revolution-stem-cells',
+      'prod-herbal-digestive-tea',
+      'prod-28-days-detox-tea',
+      'prod-colostrum-probiotic',
+      'prod-coral-calcium-d3',
+      'prod-alpha-tocofort',
+      'prod-prostate-care',
+    ];
+    const deleteLegacy = db.prepare('DELETE FROM products WHERE id = ?');
+    for (const legacyId of legacyPlaceholderIds) {
+      deleteLegacy.run(legacyId);
+    }
+
+    const upsertProd = db.prepare(`
+      INSERT INTO products (
         id, category_id, name_en, name_rw, slug,
         short_description_en, short_description_rw,
         full_description_en, full_description_rw,
@@ -499,10 +527,32 @@ function seedInitialData(db: DbLike): void {
         is_featured, is_published, is_archived,
         seo_title, seo_description, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        category_id = excluded.category_id,
+        name_en = excluded.name_en,
+        name_rw = excluded.name_rw,
+        slug = excluded.slug,
+        short_description_en = excluded.short_description_en,
+        short_description_rw = excluded.short_description_rw,
+        full_description_en = excluded.full_description_en,
+        full_description_rw = excluded.full_description_rw,
+        main_image = excluded.main_image,
+        price_rwf = COALESCE(products.price_rwf, excluded.price_rwf),
+        quantity_label = excluded.quantity_label,
+        ingredients_en = excluded.ingredients_en,
+        ingredients_rw = excluded.ingredients_rw,
+        manufacturer_info = excluded.manufacturer_info,
+        classification = excluded.classification,
+        availability_status = excluded.availability_status,
+        verification_status = excluded.verification_status,
+        is_featured = excluded.is_featured,
+        seo_title = excluded.seo_title,
+        seo_description = excluded.seo_description,
+        updated_at = excluded.updated_at
     `);
 
     for (const p of SEED_PRODUCTS) {
-      insertProd.run(
+      upsertProd.run(
         p.id,
         p.category_id,
         p.name_en,
@@ -532,17 +582,33 @@ function seedInitialData(db: DbLike): void {
       );
     }
 
-    const backfillPrice = db.prepare(
-      'UPDATE products SET price_rwf = ?, updated_at = ? WHERE id = ? AND price_rwf IS NULL'
-    );
-    for (const p of SEED_PRODUCTS) {
-      if (p.price_rwf !== null && p.price_rwf !== undefined) {
-        backfillPrice.run(p.price_rwf, now, p.id);
-      }
+    db.prepare("DELETE FROM product_images WHERE id LIKE 'seed-img-%'").run();
+    const insertImg = db.prepare(`
+      INSERT INTO product_images (id, product_id, image_url, alt_text, sort_order, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        product_id = excluded.product_id,
+        image_url = excluded.image_url,
+        alt_text = excluded.alt_text,
+        sort_order = excluded.sort_order
+    `);
+    for (const img of SEED_PRODUCT_IMAGES) {
+      insertImg.run(img.id, img.product_id, img.image_url, img.alt_text, img.sort_order, now);
     }
 
     // 1 unpublished draft product to ensure unpublished products stay hidden publicly
-    insertProd.run(
+    db.prepare(`
+      INSERT OR IGNORE INTO products (
+        id, category_id, name_en, name_rw, slug,
+        short_description_en, short_description_rw,
+        full_description_en, full_description_rw,
+        main_image, price_rwf, currency, quantity_label,
+        ingredients_en, ingredients_rw, manufacturer_info,
+        classification, availability_status, verification_status,
+        is_featured, is_published, is_archived,
+        seo_title, seo_description, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
       'prod-unpublished-draft',
       'cat-nutrition',
       'Internal Catalog Draft Item',
@@ -645,7 +711,7 @@ function seedInitialData(db: DbLike): void {
   if (needsCatalogSeed) {
     db.prepare(
       `INSERT INTO website_settings (key, value, is_private, updated_at)
-       VALUES ('catalog_seed_version', 'v3_visible_prices', 1, ?)
+       VALUES ('catalog_seed_version', 'v4_real_product_images', 1, ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value, is_private = 1, updated_at = excluded.updated_at`
     ).run(now);
   }
