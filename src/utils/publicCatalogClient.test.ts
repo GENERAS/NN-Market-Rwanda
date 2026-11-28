@@ -17,9 +17,11 @@ test('fallback catalog contains 18 published products across 5 categories and ze
   assert.equal(page1.total, 18);
   assert.equal(page1.items.length, 12);
   assert.equal(page1.totalPages, 2);
+  assert.ok(page1.items.every((p) => typeof p.price_rwf === 'number' && p.price_rwf > 0));
 
   const page2 = queryFallbackProducts({ page: 2, limit: 12 });
   assert.equal(page2.items.length, 6);
+  assert.ok(page2.items.every((p) => typeof p.price_rwf === 'number' && p.price_rwf > 0));
 });
 
 test('fallback catalog search and category filtering work accurately', () => {

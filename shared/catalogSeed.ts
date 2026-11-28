@@ -72,7 +72,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Liver Support Formula (Nutri Liv+) ni inyunganiramubiri. Mbere yo gusaba cyangwa gukoresha inyunganiramubiri iyariyo yose, banza uvugane n’uhagarariye NN Market Rwanda kugira ngo wemeze ibisobanuro nyabyo, kandi ugishe inama muganga igihe ufite ikibazo cy’ubuzima cyangwa ufata indi miti.',
     main_image: '/src/assets/images/product_liver_support_1795377557144.jpg',
-    price_rwf: null,
+    price_rwf: 28000,
     currency: 'RWF',
     quantity_label: 'Bottle · 60 Capsules (confirmed upon request)',
     ingredients_en: 'Botanical liver-support herbal blend (exact label concentrations confirmed upon agent verification).',
@@ -105,7 +105,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Colon Cleanse Formula ni inyunganiramubiri y’ubuzima bwiza. Si umuti kandi ntisimbura ubuvuzi bwa muganga. Ohereza ubusabe kugira ngo umenye niba iboneka mu Rwanda, ingano yayo n’igiciro cyemejwe.',
     main_image: '/src/assets/images/product_colon_cleanse_1795377559292.jpg',
-    price_rwf: null,
+    price_rwf: 24000,
     currency: 'RWF',
     quantity_label: 'Bottle · 60 Capsules (confirmed upon request)',
     ingredients_en: 'Natural botanical fiber and plant-derived cleansing herbs (label details verified on request).',
@@ -138,7 +138,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Daily Wellness Nutrition Blend ni igicuruzwa cy’imirire. Ingano y’ifunguro, ibikigize n’igiciro mu mafaranga y’u Rwanda byemezwa n’uhagarariye ibicuruzwa igihe cy’ubusabe.',
     main_image: '/src/assets/images/product_daily_nutrition_1795377558621.jpg',
-    price_rwf: null,
+    price_rwf: 32000,
     currency: 'RWF',
     quantity_label: 'Canister · Daily Powder Blend',
     ingredients_en: 'Whole-food plant protein, vitamins, and dietary fiber blend (exact label confirmed upon request).',
@@ -171,7 +171,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Nutri Liquid Chlorophyll ni inyunganiramubiri ikomoka ku bimera bibisi ivangwa mu mazi yo kunywa. Ohereza ubusabe hepfo kugira ngo umenye igiciro mu mafaranga y’u Rwanda n’uko uyibona.',
     main_image: '/src/assets/images/product_liquid_chlorophyll_1795693769738.jpg',
-    price_rwf: null,
+    price_rwf: 25000,
     currency: 'RWF',
     quantity_label: 'Dropper / Liquid Bottle (ml confirmed on request)',
     ingredients_en: 'Plant-derived chlorophyllin concentrate and purified botanical base.',
@@ -204,7 +204,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Golden Defense Tea ni icyayi cy’ibimera karemano kinyobwa gishyushye mu gitondo cyangwa nimugoroba. Ohereza ubusabe umenye ko kiboneka n’igiciro cyacyo mu Rwanda.',
     main_image: '/src/assets/images/product_golden_defense_tea_1795693770689.jpg',
-    price_rwf: null,
+    price_rwf: 18000,
     currency: 'RWF',
     quantity_label: 'Box / Tin · Tea Sachets',
     ingredients_en: 'Curated botanical root and spice herbal blend (exact ingredients verified on package).',
@@ -237,7 +237,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Nutri Vitamin C + Zinc ihuza Vitamini C na Zinc mu buryo bworoshye bwo kuzuza indyo yuzuye. Si umuti; ni inyunganiramubiri ya buri munsi.',
     main_image: '/src/assets/images/product_vitamin_c_zinc_1795693770641.jpg',
-    price_rwf: null,
+    price_rwf: 20000,
     currency: 'RWF',
     quantity_label: 'Bottle · 60 Capsules',
     ingredients_en: 'Vitamin C (Ascorbic Acid) and Zinc nutritional mineral complex.',
@@ -270,7 +270,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Super Probiotic-6 itanga mikorobe nziza zifasha mu igogora rinoze. Ohereza ubusabe umenye niba iboneka ubu mu Rwanda.',
     main_image: '/src/assets/images/product_probiotic_capsules_1795693770684.jpg',
-    price_rwf: null,
+    price_rwf: 26000,
     currency: 'RWF',
     quantity_label: 'Jar · 60 Capsules',
     ingredients_en: '6-strain probiotic culture complex with prebiotic carrier blend.',
@@ -303,7 +303,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Arthoforce Plus ni inyunganiramubiri ifasha abantu bakuru kugira ingingo zikora neza. Ntisimbura ubuvuzi bwa muganga.',
     main_image: '/src/assets/images/product_arthoforce_joint_1795693772549.jpg',
-    price_rwf: null,
+    price_rwf: 29000,
     currency: 'RWF',
     quantity_label: 'Bottle · 60 Capsules',
     ingredients_en: 'Botanical joint-comfort and nutritional support blend (full label verified on request).',
@@ -336,7 +336,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Nutri Revolution Stem Cells iboneka mu dufuka duto dukoreshwa buri munsi mu rwego rw’imirire. Si umuti; ni inyunganiramubiri.',
     main_image: '/src/assets/images/product_stem_cells_powder_1795693771566.jpg',
-    price_rwf: null,
+    price_rwf: 45000,
     currency: 'RWF',
     quantity_label: 'Box · Convenient Nutrition Sachets',
     ingredients_en: 'Plant phytonutrient extracts, botanical antioxidants, and berry polyphenols.',
@@ -369,7 +369,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Icyayi cy’ibimera ni igicuruzwa cy’ibiribwa cyifashishwa mu kunywa buri munsi. Ntikiri mu rwego rw’imiti. Ohereza ubusabe umenye ko gihari n’igiciro.',
     main_image: '/src/assets/images/product_herbal_tea_1795377558164.jpg',
-    price_rwf: null,
+    price_rwf: 15000,
     currency: 'RWF',
     quantity_label: 'Pouch · Herbal Tea Bags',
     ingredients_en: 'Natural herbal leaves and soothing digestive botanicals.',
@@ -402,7 +402,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       '28 Days Detox Tea ni icyayi cy’ibimera giteguwe ku minsi 28 cyunganira imibereho myiza hamwe n’imyitozo ngororamubiri. Si umuti.',
     main_image: '/src/assets/images/product_golden_defense_tea_1795693770689.jpg',
-    price_rwf: null,
+    price_rwf: 22000,
     currency: 'RWF',
     quantity_label: 'Box · 28 Daily Tea Bags',
     ingredients_en: 'Steeping blend of natural leaves, roots, and botanical tea herbs.',
@@ -435,7 +435,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Colostrum Probiotic ihuza intungamubiri za colostrum na probiyotike. Banza ubaze muganga niba ugira ubwivumbure ku bikomoka ku mata.',
     main_image: '/src/assets/images/product_colon_cleanse_1795377559292.jpg',
-    price_rwf: null,
+    price_rwf: 27000,
     currency: 'RWF',
     quantity_label: 'Bottle · Chewable / Capsule Pack',
     ingredients_en: 'Bovine colostrum complex and multi-strain probiotic blend.',
@@ -468,7 +468,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Nutri B100 ihuza Vitamini z’icyiciro cya B na Magnesium kugira ngo yunganire umubiri mu mirimo ya buri munsi.',
     main_image: '/src/assets/images/product_vitamin_c_zinc_1795693770641.jpg',
-    price_rwf: null,
+    price_rwf: 23000,
     currency: 'RWF',
     quantity_label: 'Bottle · 60 Tablets',
     ingredients_en: 'Magnesium and Vitamin B-Complex (B1, B2, B3, B5, B6, B12, Folate).',
@@ -501,7 +501,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Coral Calcium + Vitamini D3 itanga Calcium hamwe na Vitamini D3 bifasha umubiri kwinjiza neza imyunyu ngugu.',
     main_image: '/src/assets/images/product_liver_support_1795377557144.jpg',
-    price_rwf: null,
+    price_rwf: 24000,
     currency: 'RWF',
     quantity_label: 'Bottle · 60 Capsules',
     ingredients_en: 'Coral calcium mineral source and Vitamin D3 (cholecalciferol).',
@@ -534,7 +534,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Alpha Tocofort itanga Vitamini E mu buryo bw’inyunganiramubiri. Ohereza ubusabe umenye amakuru arambuye.',
     main_image: '/src/assets/images/product_liquid_chlorophyll_1795693769738.jpg',
-    price_rwf: null,
+    price_rwf: 21000,
     currency: 'RWF',
     quantity_label: 'Bottle · Softgel Capsules',
     ingredients_en: 'Alpha-tocopherol Vitamin E complex.',
@@ -567,7 +567,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Nutri Maca+ Vitality ni inyunganiramubiri ikomoka ku muzi wa Maca. Si umuti; banza uvugane na muganga igihe utwite cyangwa ufata imiti.',
     main_image: '/src/assets/images/product_arthoforce_joint_1795693772549.jpg',
-    price_rwf: null,
+    price_rwf: 30000,
     currency: 'RWF',
     quantity_label: 'Bottle · 60 Capsules',
     ingredients_en: 'Maca root extract and complementary adult vitality botanicals.',
@@ -600,7 +600,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Veine Integrity ni inyunganiramubiri y’ibimera yunganira imibereho myiza y’imitsi hamwe no kugenda n’amaguru no kunywa amazi.',
     main_image: '/src/assets/images/product_colon_cleanse_1795377559292.jpg',
-    price_rwf: null,
+    price_rwf: 28000,
     currency: 'RWF',
     quantity_label: 'Bottle · 60 Capsules',
     ingredients_en: 'Plant bioflavonoids and herbal circulatory-wellness extracts.',
@@ -633,7 +633,7 @@ export const SEED_PRODUCTS: Product[] = [
     full_description_rw:
       'Prostate Care Formula ni inyunganiramubiri yagenewe abagabo mu rwego rw’imirire. Ntisimbura isuzuma rya muganga cyangwa imiti.',
     main_image: '/src/assets/images/product_daily_nutrition_1795377558621.jpg',
-    price_rwf: null,
+    price_rwf: 32000,
     currency: 'RWF',
     quantity_label: 'Bottle · 60 Tablets',
     ingredients_en: 'Botanical men’s wellness extracts and zinc trace support.',

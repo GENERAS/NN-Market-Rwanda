@@ -82,6 +82,7 @@ export const TRANSLATIONS = {
       clearFilters: 'Reset Filters',
       viewDetails: 'View Details',
       requestCta: 'Request',
+      priceLabel: 'Price',
       availability: {
         available: 'Available',
         awaiting_confirmation: 'Availability confirmed on request',
@@ -103,6 +104,7 @@ export const TRANSLATIONS = {
     productDetail: {
       backToCatalog: 'Back to Products',
       requestButton: 'Request This Product',
+      priceLabel: 'Price',
       specsTitle: 'Product Specifications',
       classificationLabel: 'Classification',
       quantityLabel: 'Package Size / Quantity',
@@ -281,6 +283,7 @@ export const TRANSLATIONS = {
       clearFilters: 'Subira ku Byose',
       viewDetails: 'Reba Ibisobanuro',
       requestCta: 'Saba',
+      priceLabel: 'Igiciro',
       availability: {
         available: 'Kiraboneka',
         awaiting_confirmation: 'Kuboneka kwacyo kwemezwa igihe cy’ubusabe',
@@ -302,6 +305,7 @@ export const TRANSLATIONS = {
     productDetail: {
       backToCatalog: 'Subira ku Bicuruzwa',
       requestButton: 'Saba Iki Gicuruzwa',
+      priceLabel: 'Igiciro',
       specsTitle: 'Ibiranga Igicuruzwa',
       classificationLabel: 'Icyiciro cy’Ubuzima',
       quantityLabel: 'Ingano / Ibigize Ipaki',

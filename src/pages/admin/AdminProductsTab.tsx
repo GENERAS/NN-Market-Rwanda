@@ -719,7 +719,7 @@ export const AdminProductsTab: React.FC<{ onDataChanged: () => void }> = ({ onDa
                     </div>
                     <div>
                       <label className="block text-[11px] font-semibold text-[#1E2420] mb-1">
-                        Price (RWF)
+                        Price (RWF) — visible on site
                       </label>
                       <input
                         type="number"

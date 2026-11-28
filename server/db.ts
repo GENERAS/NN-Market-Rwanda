@@ -461,7 +461,7 @@ function seedInitialData(db: DbLike): void {
   const seedVersionRow = db
     .prepare("SELECT value FROM website_settings WHERE key = 'catalog_seed_version'")
     .get() as { value?: string } | undefined;
-  const needsCatalogSeed = seedVersionRow?.value !== 'v2_18_products';
+  const needsCatalogSeed = seedVersionRow?.value !== 'v3_visible_prices';
 
   const catCount = db.prepare('SELECT COUNT(*) as cnt FROM product_categories').get() as { cnt: number };
   if (catCount.cnt === 0 || needsCatalogSeed) {
@@ -530,6 +530,15 @@ function seedInitialData(db: DbLike): void {
         now,
         now
       );
+    }
+
+    const backfillPrice = db.prepare(
+      'UPDATE products SET price_rwf = ?, updated_at = ? WHERE id = ? AND price_rwf IS NULL'
+    );
+    for (const p of SEED_PRODUCTS) {
+      if (p.price_rwf !== null && p.price_rwf !== undefined) {
+        backfillPrice.run(p.price_rwf, now, p.id);
+      }
     }
 
     // 1 unpublished draft product to ensure unpublished products stay hidden publicly
@@ -636,7 +645,7 @@ function seedInitialData(db: DbLike): void {
   if (needsCatalogSeed) {
     db.prepare(
       `INSERT INTO website_settings (key, value, is_private, updated_at)
-       VALUES ('catalog_seed_version', 'v2_18_products', 1, ?)
+       VALUES ('catalog_seed_version', 'v3_visible_prices', 1, ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value, is_private = 1, updated_at = excluded.updated_at`
     ).run(now);
   }

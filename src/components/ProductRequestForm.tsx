@@ -2,7 +2,12 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { Product, ProductRequestConfirmation } from '../types';
-import { validateAndNormalizeRwandaPhone, validateCustomerName, validateOptionalEmail } from '../utils/validation';
+import {
+  formatPriceRwf,
+  validateAndNormalizeRwandaPhone,
+  validateCustomerName,
+  validateOptionalEmail,
+} from '../utils/validation';
 
 interface ProductRequestFormProps {
   attachedProduct?: Product | null;
@@ -108,9 +113,14 @@ export const ProductRequestForm: React.FC<ProductRequestFormProps> = ({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {attachedProduct && attachedName && (
-        <div className="p-3.5 rounded-md bg-[#F9F5EC] border border-[#E5DEC9]">
-          <div className="text-xs font-medium text-[#5C6760]">{t.requestForm.attachedProductLabel}</div>
-          <div className="text-sm font-semibold text-[#1E2420] mt-0.5">{attachedName}</div>
+        <div className="p-3.5 rounded-md bg-[#F9F5EC] border border-[#E5DEC9] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-medium text-[#5C6760]">{t.requestForm.attachedProductLabel}</div>
+            <div className="text-sm font-semibold text-[#1E2420] mt-0.5">{attachedName}</div>
+          </div>
+          <div className="text-sm font-bold text-[#1F5138] tabular-nums shrink-0">
+            {formatPriceRwf(attachedProduct.price_rwf, attachedProduct.currency, lang)}
+          </div>
         </div>
       )}
 
@@ -207,12 +217,25 @@ export const ProductRequestForm: React.FC<ProductRequestFormProps> = ({
             className="w-full min-h-[46px] px-3.5 py-2.5 text-base bg-white border border-[#E5DEC9] rounded-md text-[#1E2420] focus:border-[#1F5138]"
           >
             <option value="">{t.requestForm.productSelectDefault}</option>
-            {availableProducts.map((p) => (
-              <option key={p.id} value={p.id}>
-                {lang === 'rw' && p.name_rw ? p.name_rw : p.name_en}
-              </option>
-            ))}
+            {availableProducts.map((p) => {
+              const pName = lang === 'rw' && p.name_rw ? p.name_rw : p.name_en;
+              const pPrice = formatPriceRwf(p.price_rwf, p.currency, lang);
+              return (
+                <option key={p.id} value={p.id}>
+                  {pName} — {pPrice}
+                </option>
+              );
+            })}
           </select>
+          {selectedProductId && (() => {
+            const chosen = availableProducts.find((p) => p.id === selectedProductId);
+            if (!chosen) return null;
+            return (
+              <p className="mt-1.5 text-xs font-semibold text-[#1F5138] tabular-nums">
+                {t.catalog.priceLabel}: {formatPriceRwf(chosen.price_rwf, chosen.currency, lang)}
+              </p>
+            );
+          })()}
         </div>
       )}
 

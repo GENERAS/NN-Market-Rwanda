@@ -80,11 +80,14 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         <p className="text-sm text-[#5C6760] line-clamp-2 mb-4 flex-1">{shortDesc}</p>
 
         <div className="pt-3 border-t border-[#E5DEC9] space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="text-[15px] font-semibold text-[#1E2420] tabular-nums">
-              {formatPriceRwf(product.price_rwf, product.currency, lang)}
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-[#EEF5F0]/80 border border-[#E5DEC9]">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xs font-medium text-[#5C6760]">{t.catalog.priceLabel}:</span>
+              <span className="text-base font-bold text-[#1F5138] tabular-nums">
+                {formatPriceRwf(product.price_rwf, product.currency, lang)}
+              </span>
             </div>
-            <div className="text-xs text-[#5C6760] text-right">{availLabel}</div>
+            <div className="text-xs font-medium text-[#5C6760] text-right">{availLabel}</div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">

@@ -224,8 +224,13 @@ export const ProductDetailPage: React.FC = () => {
                 {categoryName} · {classMap[product.classification] || product.classification}
               </div>
               <h1 className="text-3xl sm:text-4xl font-bold text-[#1E2420] mb-3">{name}</h1>
-              <div className="text-xl font-bold text-[#1F5138] tabular-nums mb-4">
-                {formatPriceRwf(product.price_rwf, product.currency, lang)}
+              <div className="inline-flex items-baseline gap-2.5 px-4 py-2.5 rounded-lg bg-[#EEF5F0] border border-[#1F5138]/25 mb-4">
+                <span className="text-xs font-semibold uppercase tracking-wide text-[#5C6760]">
+                  {t.productDetail.priceLabel}:
+                </span>
+                <span className="text-2xl font-bold text-[#1F5138] tabular-nums">
+                  {formatPriceRwf(product.price_rwf, product.currency, lang)}
+                </span>
               </div>
               <p className="text-base text-[#1E2420] leading-relaxed mb-5">{shortDesc}</p>
 
@@ -246,6 +251,12 @@ export const ProductDetailPage: React.FC = () => {
             <section className="border-t border-[#E5DEC9] pt-6">
               <h2 className="text-lg font-semibold text-[#1E2420] mb-4">{t.productDetail.specsTitle}</h2>
               <dl className="divide-y divide-[#E5DEC9] border border-[#E5DEC9] rounded-lg bg-white">
+                <div className="px-4 py-3 flex flex-col sm:flex-row sm:justify-between gap-1 text-sm">
+                  <dt className="text-[#5C6760]">{t.productDetail.priceLabel}</dt>
+                  <dd className="font-bold text-[#1F5138] tabular-nums">
+                    {formatPriceRwf(product.price_rwf, product.currency, lang)}
+                  </dd>
+                </div>
                 <div className="px-4 py-3 flex flex-col sm:flex-row sm:justify-between gap-1 text-sm">
                   <dt className="text-[#5C6760]">{t.productDetail.classificationLabel}</dt>
                   <dd className="font-medium text-[#1E2420]">
