@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { ArrowRight, ChevronDown, Info, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Product } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { SeoHead, getClientSiteOrigin } from '../components/SeoHead';
 import { fetchPublicProducts, queryFallbackProducts } from '../utils/publicCatalogClient';
+import { getWellnessTopicsForCategory } from '../../shared/wellnessTopics';
 
 export const ProductsPage: React.FC = () => {
   const { categorySlug } = useParams<{ categorySlug?: string }>();
@@ -108,6 +109,16 @@ export const ProductsPage: React.FC = () => {
       : currentCatObj.description_en
     : t.catalog.subtitle;
 
+  const categoryTopics = useMemo(
+    () => (currentCatObj ? getWellnessTopicsForCategory(currentCatObj.slug) : []),
+    [currentCatObj]
+  );
+
+  const categoryFaqs = useMemo(
+    () => categoryTopics.flatMap((topic) => topic.faqs),
+    [categoryTopics]
+  );
+
   const storefrontStructuredData = useMemo(() => {
     const origin = getClientSiteOrigin();
     const pageUrl = currentCatObj ? `${origin}/categories/${currentCatObj.slug}` : `${origin}/products`;
@@ -118,7 +129,7 @@ export const ProductsPage: React.FC = () => {
     if (currentCatObj) {
       breadcrumb.push({ '@type': 'ListItem', position: 3, name: pageHeading, item: pageUrl });
     }
-    return [
+    const schemas: Array<Record<string, unknown>> = [
       {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
@@ -141,7 +152,19 @@ export const ProductsPage: React.FC = () => {
         itemListElement: breadcrumb,
       },
     ];
-  }, [currentCatObj, pageHeading, pageSubtitle, products]);
+    if (categoryFaqs.length > 0) {
+      schemas.push({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: categoryFaqs.map((f) => ({
+          '@type': 'Question',
+          name: f.question_en,
+          acceptedAnswer: { '@type': 'Answer', text: f.answer_en },
+        })),
+      });
+    }
+    return schemas;
+  }, [currentCatObj, pageHeading, pageSubtitle, products, categoryFaqs]);
 
   return (
     <>
@@ -324,6 +347,91 @@ export const ProductsPage: React.FC = () => {
               </div>
             )}
           </>
+        )}
+
+        {/* Category Wellness Context, Related Guides, FAQs & Health Boundary */}
+        {currentCatObj && categoryTopics.length > 0 ? (
+          <section className="mt-12 pt-8 border-t border-[#E5DEC9] space-y-6">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1E2420] mb-2">
+                {lang === 'rw'
+                  ? `Ibyo Wamenya kuri ${pageHeading}`
+                  : `${pageHeading} — Health & Wellness Guides`}
+              </h2>
+              <p className="text-sm text-[#5C6760] max-w-3xl leading-relaxed">
+                {lang === 'rw' ? categoryTopics[0].guidance_rw : categoryTopics[0].guidance_en}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {categoryTopics.map((topic) => (
+                <Link
+                  key={topic.slug}
+                  to={`/wellness/${topic.slug}`}
+                  className="p-4 rounded-lg bg-[#F9F5EC] border border-[#E5DEC9] hover:border-[#1F5138] transition-colors flex items-center justify-between gap-4"
+                >
+                  <div>
+                    <div className="text-xs font-semibold text-[#9C661F] mb-1">
+                      {lang === 'rw' ? topic.shortLabel_rw : topic.shortLabel_en}
+                    </div>
+                    <div className="text-sm font-bold text-[#1E2420]">
+                      {lang === 'rw' ? topic.title_rw : topic.title_en}
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-[#1F5138] shrink-0" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+
+            {categoryFaqs.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="text-lg font-bold text-[#1E2420]">
+                  {lang === 'rw' ? 'Ibibazo Bikunze Kubazwa' : 'Frequently Asked Questions'}
+                </h3>
+                {categoryFaqs.map((faq) => (
+                  <details
+                    key={faq.question_en}
+                    className="group border border-[#E5DEC9] rounded-lg p-4 bg-white"
+                  >
+                    <summary className="flex items-center justify-between gap-3 cursor-pointer list-none text-sm font-semibold text-[#1E2420]">
+                      <span>{lang === 'rw' ? faq.question_rw : faq.question_en}</span>
+                      <ChevronDown className="w-4 h-4 text-[#5C6760] shrink-0 group-open:rotate-180 transition-transform" />
+                    </summary>
+                    <p className="mt-2.5 pt-2.5 border-t border-[#E5DEC9] text-sm text-[#5C6760] leading-relaxed">
+                      {lang === 'rw' ? faq.answer_rw : faq.answer_en}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            )}
+
+            <div className="p-4 rounded-lg bg-[#F9F5EC] border border-[#E5DEC9] flex items-start gap-3">
+              <Info className="w-5 h-5 text-[#9C661F] shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-xs sm:text-sm text-[#5C6760] leading-relaxed">
+                {t.productDetail.medicalNoticeBody}
+              </p>
+            </div>
+          </section>
+        ) : (
+          <section className="mt-12 pt-8 border-t border-[#E5DEC9] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-bold text-[#1E2420]">
+                {lang === 'rw' ? 'Ushaka Inyoborabuzima ku Kibazo Wifuza?' : 'Browse by Wellness & Health Goal'}
+              </h2>
+              <p className="text-sm text-[#5C6760]">
+                {lang === 'rw'
+                  ? 'Reba ibicuruzwa hakurikijwe icyiciro cy’ubuzima (igogora, ubudahangarwa, umutima, ubuzima bw’umugore).'
+                  : 'Open our dedicated Rwanda wellness guides for immunity, digestion, circulation, and women’s care.'}
+              </p>
+            </div>
+            <Link
+              to="/wellness"
+              className="px-4 py-2.5 min-h-[44px] rounded-md bg-[#F9F5EC] border border-[#E5DEC9] hover:border-[#1F5138] text-sm font-semibold text-[#1F5138] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <span>{lang === 'rw' ? 'Inyoborabuzima' : 'Wellness Guides'}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </section>
         )}
       </div>
     </>

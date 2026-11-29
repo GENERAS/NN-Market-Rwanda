@@ -16,6 +16,11 @@ import {
   resolveSiteUrl,
   toAbsoluteUrl,
 } from '../shared/seoHelpers';
+import {
+  WELLNESS_TOPICS,
+  getWellnessTopicBySlug,
+  getWellnessTopicsForCategory,
+} from '../shared/wellnessTopics';
 
 export function getBaseUrl(req: Request): string {
   return resolveSiteUrl({
@@ -52,6 +57,8 @@ export function handleRobotsTxt(req: Request, res: Response): void {
     'Allow: /',
     'Allow: /products',
     'Allow: /categories/',
+    'Allow: /wellness',
+    'Allow: /wellness/',
     'Allow: /join',
     'Allow: /faq',
     'Allow: /about',
@@ -77,6 +84,7 @@ export function handleSitemapXml(req: Request, res: Response): void {
   const staticPaths = [
     { path: '/', priority: '1.0', changefreq: 'weekly' },
     { path: '/products', priority: '0.9', changefreq: 'daily' },
+    { path: '/wellness', priority: '0.9', changefreq: 'weekly' },
     { path: '/request', priority: '0.8', changefreq: 'monthly' },
     { path: '/join', priority: '0.9', changefreq: 'weekly' },
     { path: '/join/requirements', priority: '0.8', changefreq: 'monthly' },
@@ -107,14 +115,20 @@ export function handleSitemapXml(req: Request, res: Response): void {
   for (const cat of categories) {
     const lastmod = (cat.updated_at || today).split('T')[0];
     urls.push(
-      `  <url>\n    <loc>${escapeXml(`${baseUrl}/categories/${cat.slug}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`
+      `  <url>\n    <loc>${escapeXml(`${baseUrl}/categories/${cat.slug}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.85</priority>\n  </url>`
+    );
+  }
+
+  for (const topic of WELLNESS_TOPICS) {
+    urls.push(
+      `  <url>\n    <loc>${escapeXml(`${baseUrl}/wellness/${topic.slug}`)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.85</priority>\n  </url>`
     );
   }
 
   for (const prod of products) {
     const lastmod = (prod.updated_at || today).split('T')[0];
     urls.push(
-      `  <url>\n    <loc>${escapeXml(`${baseUrl}/products/${prod.slug}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.85</priority>\n  </url>`
+      `  <url>\n    <loc>${escapeXml(`${baseUrl}/products/${prod.slug}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`
     );
   }
 
@@ -162,6 +176,7 @@ function renderCrawlableShell(options: {
   const navLinks = [
     { href: '/', label: 'Home' },
     { href: '/products', label: 'Products' },
+    { href: '/wellness', label: 'Wellness Guides' },
     { href: '/join', label: 'Join N-Nutrition' },
     { href: '/faq', label: 'FAQ' },
     { href: '/about', label: 'About' },
@@ -201,6 +216,10 @@ export function injectSeoHtml(html: string, reqPath: string, baseUrl: string): s
   const seoDescSetting = db
     .prepare("SELECT value FROM website_settings WHERE key = 'seo_default_description' AND is_private = 0")
     .get() as { value?: string } | undefined;
+  const gscVerificationSetting = db
+    .prepare("SELECT value FROM website_settings WHERE key = 'google_site_verification' AND is_private = 0")
+    .get() as { value?: string } | undefined;
+  const googleVerificationToken = (gscVerificationSetting?.value || '').trim();
 
   let title =
     (seoTitleSetting?.value || '').trim() ||
@@ -364,6 +383,8 @@ export function injectSeoHtml(html: string, reqPath: string, baseUrl: string): s
     const cat = categories.find((c) => c.slug === catSlug);
     if (cat) {
       const catProducts = allPublishedProducts.filter((p) => p.category_slug === catSlug);
+      const catTopics = getWellnessTopicsForCategory(catSlug);
+      const catFaqs = catTopics.flatMap((t) => t.faqs);
       title = `${cat.name_en} — N-Nutrition Products | NN Market Rwanda`;
       description = cat.description_en || description;
       if (catProducts[0]?.main_image) {
@@ -387,6 +408,17 @@ export function injectSeoHtml(html: string, reqPath: string, baseUrl: string): s
           })),
         },
       });
+      if (catFaqs.length > 0) {
+        jsonLdObjects.push({
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: catFaqs.map((f) => ({
+            '@type': 'Question',
+            name: f.question_en,
+            acceptedAnswer: { '@type': 'Answer', text: f.answer_en },
+          })),
+        });
+      }
       jsonLdObjects.push({
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
@@ -411,6 +443,11 @@ export function injectSeoHtml(html: string, reqPath: string, baseUrl: string): s
         )
         .join('\n');
 
+      const guidanceHtml =
+        catTopics.length > 0
+          ? `<section><h2>${escapeHtml(cat.name_en)} Guides</h2><p>${escapeHtml(catTopics[0].guidance_en)}</p></section>`
+          : '';
+
       ssrBody = renderCrawlableShell({
         siteName: DEFAULT_BRAND_NAME,
         categories,
@@ -421,11 +458,145 @@ export function injectSeoHtml(html: string, reqPath: string, baseUrl: string): s
           `  <h2>${escapeHtml(cat.name_en)} Catalog (${catProducts.length})</h2>`,
           cardsHtml,
           `</section>`,
-        ].join('\n'),
+          guidanceHtml,
+        ]
+          .filter(Boolean)
+          .join('\n'),
       });
     } else {
       robotsMeta = 'noindex, nofollow';
       title = 'Category Not Found | NN Market Rwanda';
+    }
+  } else if (normalizedPath === '/wellness') {
+    title = "Health & Wellness Guides in Rwanda (Nutrition, Digestion, Immunity, Women's Care) | NN Market Rwanda";
+    description =
+      'Find N-Nutrition supplements, herbal infusions, and personal care products in Rwanda across Daily Nutrition, Digestive Wellness, Immune Essentials, Circulation, and Women’s Care.';
+    jsonLdObjects.push({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: title,
+      description,
+      url: canonicalUrl,
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: WELLNESS_TOPICS.map((topic, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: topic.title_en,
+          url: `${baseUrl}/wellness/${topic.slug}`,
+        })),
+      },
+    });
+    jsonLdObjects.push({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl },
+        { '@type': 'ListItem', position: 2, name: 'Wellness Guides', item: canonicalUrl },
+      ],
+    });
+    const topicsHtml = WELLNESS_TOPICS.map(
+      (topic) =>
+        `<article>` +
+        `<a href="/wellness/${escapeHtmlAttr(topic.slug)}"><h2>${escapeHtml(topic.title_en)}</h2></a>` +
+        `<p>${escapeHtml(topic.summary_en)}</p>` +
+        `</article>`
+    ).join('\n');
+    ssrBody = renderCrawlableShell({
+      siteName: DEFAULT_BRAND_NAME,
+      categories,
+      mainHtml: [
+        `<h1>Health &amp; Wellness Support Guides in Rwanda</h1>`,
+        `<p>${escapeHtml(description)}</p>`,
+        `<section>${topicsHtml}</section>`,
+      ].join('\n'),
+    });
+  } else if (normalizedPath.startsWith('/wellness/')) {
+    const topicSlug = normalizedPath.slice('/wellness/'.length).trim();
+    const topic = getWellnessTopicBySlug(topicSlug);
+    if (topic) {
+      const bySlug = new Map(allPublishedProducts.map((p) => [p.slug, p]));
+      const topicProducts = topic.productSlugs
+        .map((s) => bySlug.get(s))
+        .filter((p): p is ProductRow => Boolean(p));
+      title = topic.seoTitle;
+      description = topic.seoDescription;
+      if (topicProducts[0]?.main_image) {
+        ogImage = toAbsoluteUrl(baseUrl, topicProducts[0].main_image);
+      }
+      ogImageAlt = `${topic.title_en} — ${DEFAULT_BRAND_NAME}`;
+
+      jsonLdObjects.push({
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: topic.seoTitle,
+        description: topic.seoDescription,
+        url: canonicalUrl,
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: topicProducts.map((p, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: p.name_en,
+            url: `${baseUrl}/products/${p.slug}`,
+          })),
+        },
+      });
+      if (topic.faqs.length > 0) {
+        jsonLdObjects.push({
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: topic.faqs.map((f) => ({
+            '@type': 'Question',
+            name: f.question_en,
+            acceptedAnswer: { '@type': 'Answer', text: f.answer_en },
+          })),
+        });
+      }
+      jsonLdObjects.push({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl },
+          { '@type': 'ListItem', position: 2, name: 'Wellness Guides', item: `${baseUrl}/wellness` },
+          { '@type': 'ListItem', position: 3, name: topic.shortLabel_en, item: canonicalUrl },
+        ],
+      });
+
+      const cardsHtml = topicProducts
+        .map(
+          (p) =>
+            `<article>` +
+            `<a href="/products/${escapeHtmlAttr(p.slug)}">` +
+            `<img src="${escapeHtmlAttr(p.main_image)}" alt="${escapeHtmlAttr(`${p.name_en} — ${DEFAULT_BRAND_NAME}`)}" />` +
+            `<h3>${escapeHtml(p.name_en)}</h3>` +
+            `</a>` +
+            `<p>${escapeHtml(p.short_description_en)}</p>` +
+            `<p>${escapeHtml(formatPriceText(p.price_rwf, p.currency))}</p>` +
+            `</article>`
+        )
+        .join('\n');
+
+      const faqsHtml = topic.faqs
+        .map((f) => `<section><h3>${escapeHtml(f.question_en)}</h3><p>${escapeHtml(f.answer_en)}</p></section>`)
+        .join('\n');
+
+      ssrBody = renderCrawlableShell({
+        siteName: DEFAULT_BRAND_NAME,
+        categories,
+        mainHtml: [
+          `<h1>${escapeHtml(topic.title_en)}</h1>`,
+          `<p>${escapeHtml(topic.summary_en)}</p>`,
+          `<p>${escapeHtml(topic.guidance_en)}</p>`,
+          `<section><h2>Available N-Nutrition Products</h2>${cardsHtml}</section>`,
+          faqsHtml ? `<section><h2>Common Questions</h2>${faqsHtml}</section>` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      });
+    } else {
+      robotsMeta = 'noindex, nofollow';
+      title = 'Wellness Guide Not Found | NN Market Rwanda';
     }
   } else if (normalizedPath.startsWith('/products/')) {
     const slug = normalizedPath.slice('/products/'.length).trim();
@@ -626,9 +797,10 @@ export function injectSeoHtml(html: string, reqPath: string, baseUrl: string): s
     .replace(/<meta\s+property="og:image(?::alt)?"[^>]*>\s*/g, '')
     .replace(/<meta\s+name="twitter:image(?::alt)?"[^>]*>\s*/g, '')
     .replace(/<meta\s+name="robots"[^>]*>\s*/g, '')
+    .replace(/<meta\s+name="google-site-verification"[^>]*>\s*/g, '')
     .replace(/<script\s+id="nn-seo-jsonld"[^>]*>[\s\S]*?<\/script>\s*/g, '');
 
-  const extraHead = [
+  const extraHeadLines = [
     `    <link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />`,
     `    <meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}" />`,
     `    <meta property="og:image" content="${escapeHtmlAttr(ogImage)}" />`,
@@ -636,8 +808,13 @@ export function injectSeoHtml(html: string, reqPath: string, baseUrl: string): s
     `    <meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" />`,
     `    <meta name="twitter:image:alt" content="${escapeHtmlAttr(ogImageAlt)}" />`,
     `    <meta name="robots" content="${robotsMeta}" />`,
+    googleVerificationToken
+      ? `    <meta name="google-site-verification" content="${escapeHtmlAttr(googleVerificationToken)}" />`
+      : '',
     `    <script id="nn-seo-jsonld" type="application/ld+json">${JSON.stringify(jsonLdObjects)}</script>`,
-  ].join('\n');
+  ].filter(Boolean);
+
+  const extraHead = extraHeadLines.join('\n');
 
   out = out.replace('</head>', () => `${extraHead}\n  </head>`);
 

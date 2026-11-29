@@ -6,6 +6,7 @@ import {
   SEED_PRODUCT_IMAGES,
   SEED_PUBLIC_SETTINGS,
 } from '../../shared/catalogSeed';
+import { matchesProductHealthSearch } from '../../shared/wellnessTopics';
 import type { Category, ContentBlock, Faq, Product, PublicBootstrap } from '../types';
 
 export interface PublicProductsResponse {
@@ -68,20 +69,7 @@ export function queryFallbackProducts(options: {
   }
 
   if (q) {
-    filtered = filtered.filter((p) => {
-      const hay = [
-        p.name_en,
-        p.name_rw,
-        p.short_description_en,
-        p.short_description_rw,
-        p.full_description_en,
-        p.category_name_en || '',
-        p.classification,
-      ]
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(q);
-    });
+    filtered = filtered.filter((p) => matchesProductHealthSearch(p, q));
   }
 
   filtered = [...filtered].sort((a, b) => {

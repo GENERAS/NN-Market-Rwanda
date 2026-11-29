@@ -8,6 +8,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { JoinHubPage } from './pages/JoinPages';
 import { JoinConfirmedPage, RequestConfirmedPage } from './pages/ConfirmationPages';
 import { AboutPage, FaqPage, LegalPage, RequestAndContactPage } from './pages/StaticAndInfoPages';
+import { WellnessGuidePage } from './pages/WellnessGuidePage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { SeoHead } from './components/SeoHead';
 
@@ -84,6 +85,8 @@ export default function App() {
                   <Route path="/products" element={<ProductsPage />} />
                   <Route path="/categories/:categorySlug" element={<ProductsPage />} />
                   <Route path="/products/:slug" element={<ProductDetailPage />} />
+                  <Route path="/wellness" element={<WellnessGuidePage />} />
+                  <Route path="/wellness/:topicSlug" element={<WellnessGuidePage />} />
                   <Route path="/join" element={<JoinHubPage section="overview" />} />
                   <Route path="/join/requirements" element={<JoinHubPage section="requirements" />} />
                   <Route path="/join/how-it-works" element={<JoinHubPage section="how-it-works" />} />

@@ -488,5 +488,43 @@ test('Technical SEO: robots.txt, sitemap.xml, canonical URLs, social meta, JSON-
   assert.equal(adminRes.status, 200);
   const adminHtml = await adminRes.text();
   assert.ok(adminHtml.includes('<meta name="robots" content="noindex, nofollow" />'));
-});
 
+  // 7. /wellness hub & topic landing pages appear in robots.txt, sitemap.xml, and render rich crawlable HTML + FAQPage schema
+  assert.ok(robotsText.includes('Allow: /wellness'));
+  assert.ok(sitemapXml.includes('<loc>https://shop.nnmarket.rw/wellness</loc>'));
+  assert.ok(sitemapXml.includes('<loc>https://shop.nnmarket.rw/wellness/digestive-wellness</loc>'));
+  assert.ok(sitemapXml.includes('<loc>https://shop.nnmarket.rw/wellness/womens-fibroid-fertility-support</loc>'));
+
+  const wellnessHubRes = await fetch(`${seoBaseUrl}/wellness`, {
+    headers: { 'x-forwarded-host': 'shop.nnmarket.rw', 'x-forwarded-proto': 'https' },
+  });
+  assert.equal(wellnessHubRes.status, 200);
+  const wellnessHubHtml = await wellnessHubRes.text();
+  assert.ok(wellnessHubHtml.includes('<link rel="canonical" href="https://shop.nnmarket.rw/wellness" />'));
+  assert.ok(wellnessHubHtml.includes('<h1>Health &amp; Wellness Support Guides in Rwanda</h1>'));
+
+  const wellnessTopicRes = await fetch(`${seoBaseUrl}/wellness/digestive-wellness`, {
+    headers: { 'x-forwarded-host': 'shop.nnmarket.rw', 'x-forwarded-proto': 'https' },
+  });
+  assert.equal(wellnessTopicRes.status, 200);
+  const wellnessTopicHtml = await wellnessTopicRes.text();
+  assert.ok(
+    wellnessTopicHtml.includes('<link rel="canonical" href="https://shop.nnmarket.rw/wellness/digestive-wellness" />')
+  );
+  assert.ok(wellnessTopicHtml.includes('"@type":"FAQPage"'));
+  assert.ok(wellnessTopicHtml.includes('Colon Cleanse Capsule'));
+  assert.ok(wellnessTopicHtml.includes('24,000 RWF'));
+
+  // 8. Health-concern API search matches English & Kinyarwanda symptoms/keywords
+  const searchConstipation = await fetch(`${seoBaseUrl}/api/public/products?q=constipation`);
+  const constipationJson = (await searchConstipation.json()) as { items: Array<{ slug: string }> };
+  assert.ok(constipationJson.items.some((item) => item.slug === 'colon-cleanse'));
+
+  const searchHemorrhoid = await fetch(`${seoBaseUrl}/api/public/products?q=hemorrhoid`);
+  const hemorrhoidJson = (await searchHemorrhoid.json()) as { items: Array<{ slug: string }> };
+  assert.ok(hemorrhoidJson.items.some((item) => item.slug === 'veine-integrity'));
+
+  const searchFertilityRw = await fetch(`${seoBaseUrl}/api/public/products?q=uburumbuke`);
+  const fertilityRwJson = (await searchFertilityRw.json()) as { items: Array<{ slug: string }> };
+  assert.ok(fertilityRwJson.items.some((item) => item.slug === 'indian-fertility-booster'));
+});

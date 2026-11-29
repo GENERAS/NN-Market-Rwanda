@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
 import {
   DEFAULT_BRAND_NAME,
   DEFAULT_STORE_IMAGE_PATH,
@@ -52,6 +53,8 @@ export function SeoHead({
   structuredData = [],
 }: SeoHeadProps) {
   const location = useLocation();
+  const { bootstrap } = useApp();
+  const googleVerification = (bootstrap?.settings?.google_site_verification || '').trim();
   const structuredJson = JSON.stringify(structuredData);
 
   useEffect(() => {
@@ -74,6 +77,15 @@ export function SeoHead({
     setMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', resolvedOgImage);
     setMetaTag('meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', resolvedOgAlt);
     setMetaTag('meta[name="robots"]', 'name', 'robots', noIndex ? 'noindex, nofollow' : 'index, follow');
+
+    if (googleVerification) {
+      setMetaTag(
+        'meta[name="google-site-verification"]',
+        'name',
+        'google-site-verification',
+        googleVerification
+      );
+    }
 
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {

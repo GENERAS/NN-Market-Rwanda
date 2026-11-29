@@ -371,6 +371,25 @@ export const AdminContentSettingsTab: React.FC<{
                   className="w-full px-3 py-2 text-sm border border-[#E5DEC9] rounded-md"
                 />
               </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-[#1E2420] mb-1">
+                  Google Search Console Verification Code (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={settings.google_site_verification || ''}
+                  onChange={(e) => setSettings({ ...settings, google_site_verification: e.target.value })}
+                  placeholder="Paste the content token from Google Search Console HTML tag method"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-[#E5DEC9] rounded-md"
+                />
+                <p className="text-[11px] text-[#5C6760] mt-1">
+                  After saving, submit your live sitemap URL{' '}
+                  <code className="px-1 py-0.5 bg-[#F9F5EC] rounded">
+                    {typeof window !== 'undefined' ? `${window.location.origin}/sitemap.xml` : '/sitemap.xml'}
+                  </code>{' '}
+                  in Google Search Console so Google indexes every product, category, and wellness guide faster.
+                </p>
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-[#1E2420] mb-1">Request Confirmation Title (EN)</label>
                 <input

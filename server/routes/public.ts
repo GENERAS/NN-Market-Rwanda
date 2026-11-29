@@ -16,6 +16,8 @@ import {
   validateExternalReferralUrl,
   validateOptionalEmail,
 } from '../../src/utils/validation';
+import { matchesProductHealthSearch } from '../../shared/wellnessTopics';
+import type { Product } from '../../src/types';
 
 const publicRouter = Router();
 
@@ -113,14 +115,6 @@ publicRouter.get('/products', (req: Request, res: Response) => {
     params.push(categorySlug);
   }
 
-  if (q) {
-    whereClauses.push(
-      `(LOWER(p.name_en) LIKE ? OR LOWER(p.name_rw) LIKE ? OR LOWER(p.short_description_en) LIKE ? OR LOWER(p.short_description_rw) LIKE ? OR LOWER(p.full_description_en) LIKE ? OR LOWER(c.name_en) LIKE ? OR LOWER(p.classification) LIKE ?)`
-    );
-    const pattern = `%${q}%`;
-    params.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern);
-  }
-
   let orderSql = 'p.is_featured DESC, p.updated_at DESC';
   if (sort === 'price_asc') {
     orderSql = 'CASE WHEN p.price_rwf IS NULL THEN 1 ELSE 0 END ASC, p.price_rwf ASC, p.name_en ASC';
@@ -133,6 +127,29 @@ publicRouter.get('/products', (req: Request, res: Response) => {
   }
 
   const whereSql = whereClauses.join(' AND ');
+
+  if (q) {
+    const allMatching = (
+      db
+        .prepare(
+          `SELECT p.*, c.name_en as category_name_en, c.name_rw as category_name_rw, c.slug as category_slug
+           FROM products p
+           JOIN product_categories c ON p.category_id = c.id
+           WHERE ${whereSql}
+           ORDER BY ${orderSql}`
+        )
+        .all(...params) as unknown as Product[]
+    ).filter((item) => matchesProductHealthSearch(item, q));
+
+    res.json({
+      items: allMatching.slice(offset, offset + limit),
+      total: allMatching.length,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(allMatching.length / limit)),
+    });
+    return;
+  }
 
   const countRow = db
     .prepare(

@@ -198,6 +198,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   </Link>
                 </li>
                 <li>
+                  <Link to="/wellness" className="hover:text-[#1F5138]">
+                    {lang === 'rw' ? 'Inyoborabuzima' : 'Wellness Guides'}
+                  </Link>
+                </li>
+                <li>
                   <Link to="/request" className="hover:text-[#1F5138]">
                     {t.nav.requestAction}
                   </Link>

@@ -253,6 +253,21 @@ export const HomePage: React.FC = () => {
               );
             })}
           </div>
+
+          <div className="mt-8 pt-6 border-t border-[#E5DEC9] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p className="text-sm text-[#5C6760]">
+              {lang === 'rw'
+                ? 'Ushaka kureba inyoborabuzima zihariye (ubudahangarwa, igogora, imitsi y’amaraso, fibroids, isuku y’uruhu)?'
+                : 'Looking for a specific wellness concern (immunity, digestion, circulation, fibroid/fertility care, skin & oral care)?'}
+            </p>
+            <Link
+              to="/wellness"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1F5138] hover:underline whitespace-nowrap shrink-0"
+            >
+              <span>{lang === 'rw' ? 'Reba Inyoborabuzima Zose' : 'Explore All Wellness Guides'}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </section>
 
